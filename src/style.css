@@ -1,0 +1,182 @@
+:root {
+  --bg: #f5f7fa;
+  --bg-subtle: #eef1f6;
+  --surface: #ffffff;
+  --surface-hover: #f8fafc;
+  --border: #e4e7ed;
+  --border-light: #ebeef5;
+  --text: #303133;
+  --text-secondary: #606266;
+  --muted: #909399;
+  --up: #f5222d;
+  --down: #52c41a;
+  --primary: #409eff;
+  --shadow: 0 1px 4px rgba(0, 0, 0, 0.06);
+  font-family: 'SF Pro Text', 'PingFang SC', 'Microsoft YaHei', system-ui, sans-serif;
+  color: var(--text);
+  background: var(--bg);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+}
+
+body {
+  min-height: 100vh;
+  color: var(--text);
+  background: var(--bg);
+}
+
+#app {
+  min-height: 100vh;
+}
+
+/* 涨红跌绿（行情涨跌） */
+.text-up,
+.stat-value.up {
+  color: var(--up) !important;
+}
+
+.text-down,
+.stat-value.down {
+  color: var(--down) !important;
+}
+
+/* 状态语义色（非行情） */
+.text-success,
+.stat-value.success {
+  color: var(--down) !important;
+}
+
+.text-danger,
+.stat-value.danger {
+  color: var(--up) !important;
+}
+
+.layout {
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 24px 20px 40px;
+}
+
+.brand-mark {
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  font-weight: 700;
+  font-size: 1.25rem;
+  background: linear-gradient(135deg, #409eff, #337ecc);
+  border-radius: 10px;
+  color: #fff;
+}
+
+/* Element Plus 卡片 */
+.market-page .el-card,
+.page .el-card,
+.main-content .el-card,
+.login-card {
+  --el-card-bg-color: var(--surface);
+  --el-card-border-color: var(--border-light);
+  background: var(--surface);
+  border-color: var(--border-light);
+  color: var(--text);
+  box-shadow: var(--shadow);
+}
+
+.summary-row {
+  margin-bottom: 4px;
+}
+
+.stat-card {
+  min-height: 88px;
+}
+
+.stat-label {
+  font-size: 0.75rem;
+  color: var(--muted);
+  margin-bottom: 6px;
+}
+
+.stat-value {
+  font-size: 1.25rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+}
+
+.index-card {
+  min-height: 100px;
+}
+
+.index-name {
+  font-size: 0.85rem;
+  color: var(--muted);
+  margin-bottom: 6px;
+}
+
+.index-price {
+  font-size: 1.5rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+}
+
+.index-change {
+  font-size: 0.9rem;
+  margin-top: 4px;
+}
+
+.chart-row {
+  margin-top: 4px;
+}
+
+.section-title,
+.card-title {
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.hint-text {
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+/* Element Plus 表格 */
+.market-page .el-table,
+.page .el-table,
+.main-content .el-table {
+  --el-table-bg-color: var(--surface);
+  --el-table-tr-bg-color: var(--surface);
+  --el-table-header-bg-color: var(--bg-subtle);
+  --el-table-row-hover-bg-color: var(--surface-hover);
+  --el-table-border-color: var(--border-light);
+  --el-table-text-color: var(--text);
+  --el-table-header-text-color: var(--text-secondary);
+}
+
+/* 侧边栏菜单 */
+.side-menu.el-menu {
+  --el-menu-bg-color: transparent;
+  --el-menu-text-color: var(--text-secondary);
+  --el-menu-hover-bg-color: var(--bg-subtle);
+  --el-menu-active-color: var(--primary);
+  border-right: none;
+}
+
+.side-menu .el-menu-item.is-active {
+  background: #ecf5ff;
+  color: var(--primary);
+  font-weight: 600;
+}
+
+.footer {
+  margin-top: 24px;
+  text-align: center;
+  color: var(--muted);
+  font-size: 0.8rem;
+}
