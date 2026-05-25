@@ -1,15 +1,21 @@
 <script setup>
-import { reactive, ref } from 'vue'
+import { onMounted, reactive, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { login, register, getCurrentUser } from '@/api/user'
 import { setAuth } from '@/utils/auth'
+import {
+  loadRememberLogin,
+  saveRememberLogin,
+  clearRememberLogin,
+} from '@/utils/rememberLogin'
 
 const router = useRouter()
 const route = useRoute()
 const mode = ref('login')
 const loading = ref(false)
 const formRef = ref(null)
+const rememberAccount = ref(false)
 
 const form = reactive({
   username: '',
@@ -38,16 +44,33 @@ const registerRules = {
   ],
 }
 
+onMounted(() => {
+  const saved = loadRememberLogin()
+  if (saved.remember) {
+    rememberAccount.value = true
+    form.username = saved.username
+    form.password = saved.password
+  }
+})
+
 async function handleLogin() {
   const valid = await formRef.value?.validate().catch(() => false)
   if (!valid) return
 
   loading.value = true
   try {
-    const tokenRes = await login(form.username.trim(), form.password)
-    setAuth(tokenRes.access_token, { username: form.username })
+    const username = form.username.trim()
+    const tokenRes = await login(username, form.password)
+    setAuth(tokenRes.access_token, { username })
     const user = await getCurrentUser()
     setAuth(tokenRes.access_token, user)
+
+    if (rememberAccount.value) {
+      saveRememberLogin(username, form.password)
+    } else {
+      clearRememberLogin()
+    }
+
     ElMessage.success('登录成功')
     const redirect = route.query.redirect || '/market'
     router.push(String(redirect))
@@ -118,6 +141,11 @@ function switchMode(next) {
           />
         </el-form-item>
 
+        <el-form-item v-if="mode === 'login'" class="remember-row">
+          <el-checkbox v-model="rememberAccount">保存账号和密码</el-checkbox>
+          <span class="remember-hint">仅保存在本浏览器，公共电脑请勿勾选</span>
+        </el-form-item>
+
         <el-form-item>
           <el-button
             v-if="mode === 'login'"
@@ -180,6 +208,18 @@ function switchMode(next) {
   color: var(--muted);
   font-size: 0.9rem;
   margin-bottom: 24px;
+}
+
+.remember-row :deep(.el-form-item__content) {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+}
+
+.remember-hint {
+  font-size: 0.75rem;
+  color: var(--muted);
+  line-height: 1.4;
 }
 
 .login-switch {

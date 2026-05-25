@@ -7,6 +7,7 @@ import { getBondChart } from '@/api/bond'
 import { CHART_RANGES, ASSET_TYPE_MAP } from '@/constants/enums'
 import { canRenderCandlestick, chartSeriesToOption } from '@/utils/chartSeries'
 import { formatPct, pctClass } from '@/utils/format'
+import { getApiErrorMessage } from '@/utils/apiError'
 
 const props = defineProps({
   symbol: { type: String, required: true },
@@ -75,7 +76,7 @@ async function loadChart() {
     }
   } catch (e) {
     seriesData.value = null
-    loadError.value = e?.response?.data?.detail || '加载图表失败'
+    loadError.value = getApiErrorMessage(e, '加载图表失败')
   } finally {
     loading.value = false
   }

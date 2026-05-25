@@ -3,12 +3,16 @@ import { computed, onMounted, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import ProChart from '@/components/ProChart/index.vue'
 import ProTable from '@/components/ProTable/index.vue'
+import PageHeader from '@/components/PageHeader.vue'
+import PageSection from '@/components/PageSection.vue'
+import IndexQuoteCard from '@/components/IndexQuoteCard.vue'
 import SymbolChartPanel from '@/components/SymbolChartPanel.vue'
-import { getIndices, getQuotes, refreshMarket } from '@/api/market'
+import { getQuotes, refreshMarket } from '@/api/market'
+import { fetchMarketSummary, fetchMarketStatus } from '@/composables/useMarketStatus'
 import { ASSET_TYPE_MAP } from '@/constants/enums'
 import { chartBarColor } from '@/constants/chartColors'
 import { addSystemLog } from '@/utils/systemLog'
-import { formatPct, formatPrice, pctClass } from '@/utils/format'
+import { formatDateTime, formatPct, formatPrice, pctClass } from '@/utils/format'
 
 const loading = ref(false)
 const refreshing = ref(false)
@@ -59,24 +63,16 @@ const quoteColumns = [
   { name: '代码', prop: 'symbol' },
   { name: '名称', prop: 'name' },
   { name: '类型', prop: 'asset_type' },
-  { name: '最新价', prop: 'price' },
-  { name: '涨跌幅', prop: 'change_pct' },
+  { name: '最新价', prop: 'price', align: 'right' },
+  { name: '涨跌幅', prop: 'change_pct', align: 'right' },
   { name: '更新时间', prop: 'updated_at' },
 ]
-
-function formatTime(iso) {
-  try {
-    return new Date(iso).toLocaleString('zh-CN')
-  } catch {
-    return iso
-  }
-}
 
 async function loadData() {
   loading.value = true
   try {
-    const [indicesRes, quotesRes] = await Promise.all([getIndices(), getQuotes()])
-    indices.value = indicesRes || []
+    const [summary, quotesRes] = await Promise.all([fetchMarketSummary(), getQuotes()])
+    indices.value = summary?.indices || []
     quotes.value = quotesRes || []
   } finally {
     loading.value = false
@@ -106,7 +102,7 @@ async function handleRefresh() {
       })
     }
     ElMessage.success(res.message || '刷新已触发')
-    await loadData()
+    await Promise.all([loadData(), fetchMarketStatus()])
   } finally {
     refreshing.value = false
   }
@@ -137,25 +133,30 @@ onMounted(loadData)
 
 <template>
   <div v-loading="loading" class="page market-page">
-    <div class="toolbar">
-      <el-radio-group v-model="quoteFilter">
+    <PageHeader
+      description="A 股指数与缓存行情；数据由后台定时拉取，也可手动触发刷新"
+    >
+      <template #actions>
+        <el-button type="primary" :loading="refreshing" @click="handleRefresh">
+          立即刷新行情
+        </el-button>
+      </template>
+      <el-radio-group v-model="quoteFilter" size="default">
         <el-radio-button value="">全部</el-radio-button>
         <el-radio-button value="stock">A 股</el-radio-button>
         <el-radio-button value="fund">ETF</el-radio-button>
         <el-radio-button value="gold">黄金</el-radio-button>
       </el-radio-group>
-      <el-button type="primary" :loading="refreshing" @click="handleRefresh">
-        立即刷新行情
-      </el-button>
-    </div>
+    </PageHeader>
 
-    <el-row :gutter="16" v-if="indices.length">
-      <el-col :xs="24" :sm="12" :md="6" v-for="idx in indices" :key="idx.symbol">
-        <el-card shadow="hover" class="index-card">
-          <p class="index-name">{{ idx.name }} · {{ idx.symbol }}</p>
-          <p class="index-price" :class="pctClass(idx.change_pct)">{{ formatPrice(idx.price) }}</p>
-          <p class="index-change" :class="pctClass(idx.change_pct)">{{ formatPct(idx.change_pct) }}</p>
-        </el-card>
+    <el-row v-if="indices.length" :gutter="16" class="index-row">
+      <el-col v-for="idx in indices" :key="idx.symbol" :xs="24" :sm="12" :md="6">
+        <IndexQuoteCard
+          :name="idx.name"
+          :symbol="idx.symbol"
+          :price="idx.price"
+          :change-pct="idx.change_pct"
+        />
       </el-col>
     </el-row>
     <el-empty v-else>
@@ -171,21 +172,20 @@ onMounted(loadData)
 
     <el-row :gutter="16" class="chart-row">
       <el-col :xs="24" :lg="12">
-        <el-card shadow="never">
+        <PageSection title="指数涨跌幅">
           <ProChart v-if="indices.length" :config="indexChartConfig" height="320px" />
           <el-empty v-else description="暂无指数图表数据" :image-size="80" />
-        </el-card>
+        </PageSection>
       </el-col>
       <el-col :xs="24" :lg="12">
-        <el-card shadow="never">
+        <PageSection title="标的涨跌幅（前 12）">
           <ProChart v-if="filteredQuotes.length" :config="quoteChartConfig" height="320px" />
           <el-empty v-else description="暂无报价缓存，请添加自选后刷新" :image-size="80" />
-        </el-card>
+        </PageSection>
       </el-col>
     </el-row>
 
-    <el-card shadow="never">
-      <h3 class="section-title">行情列表 · 点击行查看走势</h3>
+    <PageSection title="行情列表" description="点击行查看走势">
       <ProTable
         :columns="quoteColumns"
         :data="filteredQuotes"
@@ -200,16 +200,16 @@ onMounted(loadData)
           {{ ASSET_TYPE_MAP[value] || value }}
         </template>
         <template #price="{ value }">
-          {{ formatPrice(value) }}
+          <span class="cell-num">{{ formatPrice(value) }}</span>
         </template>
         <template #change_pct="{ value }">
-          <span :class="pctClass(value)">{{ formatPct(value) }}</span>
+          <span class="cell-num" :class="pctClass(value)">{{ formatPct(value) }}</span>
         </template>
         <template #updated_at="{ value }">
-          {{ formatTime(value) }}
+          {{ formatDateTime(value) }}
         </template>
       </ProTable>
-    </el-card>
+    </PageSection>
 
     <SymbolChartPanel
       v-if="selectedQuote"
@@ -222,56 +222,8 @@ onMounted(loadData)
 </template>
 
 <style scoped>
-.page {
-  padding: 4px 0 24px;
-}
-
-.toolbar {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12px;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 16px;
-}
-
-.section-title {
-  font-size: 0.95rem;
-  margin-bottom: 12px;
-  color: var(--text-secondary);
-}
-
-.stat-label {
-  font-size: 0.75rem;
-  color: var(--muted);
-  margin-bottom: 6px;
-}
-
-.stat-value {
-  font-size: 1rem;
-  font-weight: 600;
-  word-break: break-all;
-  color: var(--text);
-}
-
-.index-name {
-  font-size: 0.85rem;
-  color: var(--muted);
-  margin-bottom: 6px;
-}
-
-.index-price {
-  font-size: 1.4rem;
-  font-weight: 600;
-}
-
-.index-change {
-  font-size: 0.9rem;
-  margin-top: 4px;
-}
-
-.chart-row {
-  margin: 16px 0;
+.index-row {
+  margin-bottom: var(--space-section);
 }
 
 .empty-hint {
@@ -283,10 +235,6 @@ onMounted(loadData)
 
 .empty-hint a {
   color: var(--primary);
-}
-
-:deep(.row-selected) {
-  background-color: #ecf5ff !important;
 }
 
 :deep(.el-table__row) {

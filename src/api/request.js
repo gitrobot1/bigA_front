@@ -2,6 +2,7 @@ import axios from 'axios'
 import { ElMessage } from 'element-plus'
 import { clearAuth, getToken } from '@/utils/auth'
 import { addSystemLog } from '@/utils/systemLog'
+import { getApiErrorMessage } from '@/utils/apiError'
 
 const request = axios.create({
   baseURL: '/api',
@@ -17,13 +18,7 @@ request.interceptors.request.use((config) => {
 })
 
 function parseErrorMessage(error) {
-  const data = error.response?.data
-  if (!data) return error.message || '请求失败，请稍后重试'
-  if (typeof data.detail === 'string') return data.detail
-  if (Array.isArray(data.detail)) {
-    return data.detail.map((d) => d.msg).join('；')
-  }
-  return data.error || data.message || '请求失败，请稍后重试'
+  return getApiErrorMessage(error)
 }
 
 request.interceptors.response.use(
@@ -49,7 +44,8 @@ request.interceptors.response.use(
       }
     }
 
-    if (window.location.pathname !== '/monitor') {
+    const quiet = error.config?.quietError
+    if (!quiet && window.location.pathname !== '/monitor') {
       ElMessage.error(message)
     }
     return Promise.reject(error)

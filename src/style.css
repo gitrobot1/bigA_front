@@ -9,9 +9,22 @@
   --text-secondary: #606266;
   --muted: #909399;
   --up: #f5222d;
+  --up-bg: rgba(245, 34, 45, 0.06);
   --down: #52c41a;
-  --primary: #409eff;
+  --down-bg: rgba(82, 196, 26, 0.06);
+  --primary: #3370ff;
+  --primary-dark: #245bdb;
   --shadow: 0 1px 4px rgba(0, 0, 0, 0.06);
+  --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.06);
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 12px;
+  --space-xs: 6px;
+  --space-sm: 10px;
+  --space-md: 16px;
+  --space-section: 20px;
+  --space-page: 20px;
+  --font-mono: ui-monospace, 'SF Mono', 'Menlo', 'Roboto Mono', monospace;
   font-family: 'SF Pro Text', 'PingFang SC', 'Microsoft YaHei', system-ui, sans-serif;
   color: var(--text);
   background: var(--bg);
@@ -56,6 +69,57 @@ body {
   color: var(--up) !important;
 }
 
+.page {
+  padding: 0 0 var(--space-section);
+}
+
+.cell-num {
+  font-variant-numeric: tabular-nums;
+  font-family: var(--font-mono);
+  letter-spacing: 0.02em;
+}
+
+/* 指数 / 行情卡片 */
+.quote-card {
+  min-height: 100px;
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  transition: box-shadow 0.2s ease, transform 0.2s ease;
+}
+
+.quote-card:hover {
+  transform: translateY(-1px);
+  box-shadow: var(--shadow-md);
+}
+
+.quote-card--up {
+  border-left: 3px solid var(--up);
+  background: linear-gradient(105deg, var(--up-bg) 0%, var(--surface) 42%);
+}
+
+.quote-card--down {
+  border-left: 3px solid var(--down);
+  background: linear-gradient(105deg, var(--down-bg) 0%, var(--surface) 42%);
+}
+
+.quote-card__name {
+  font-size: 0.85rem;
+  color: var(--muted);
+  margin-bottom: 8px;
+}
+
+.quote-card__price {
+  font-size: 1.5rem;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.quote-card__change {
+  font-size: 0.9rem;
+  margin-top: 6px;
+  font-weight: 500;
+}
+
 .layout {
   max-width: 1280px;
   margin: 0 auto;
@@ -69,14 +133,15 @@ body {
   place-items: center;
   font-weight: 700;
   font-size: 1.25rem;
-  background: linear-gradient(135deg, #409eff, #337ecc);
-  border-radius: 10px;
+  background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+  border-radius: var(--radius-md);
   color: #fff;
 }
 
 /* Element Plus 卡片 */
 .market-page .el-card,
 .page .el-card,
+.page-section.el-card,
 .main-content .el-card,
 .login-card {
   --el-card-bg-color: var(--surface);
@@ -85,6 +150,16 @@ body {
   border-color: var(--border-light);
   color: var(--text);
   box-shadow: var(--shadow);
+  border-radius: var(--radius-md);
+}
+
+.page-section.el-card :deep(.el-card__header) {
+  padding: 14px var(--space-md);
+  border-bottom: 1px solid var(--border-light);
+}
+
+.page-section.el-card :deep(.el-card__body) {
+  padding: var(--space-md);
 }
 
 .summary-row {
@@ -108,30 +183,9 @@ body {
   color: var(--text);
 }
 
-.index-card {
-  min-height: 100px;
-}
-
-.index-name {
-  font-size: 0.85rem;
-  color: var(--muted);
-  margin-bottom: 6px;
-}
-
-.index-price {
-  font-size: 1.5rem;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-  color: var(--text);
-}
-
-.index-change {
-  font-size: 0.9rem;
-  margin-top: 4px;
-}
-
 .chart-row {
-  margin-top: 4px;
+  margin-top: var(--space-xs);
+  margin-bottom: var(--space-section);
 }
 
 .section-title,
@@ -159,6 +213,12 @@ body {
   --el-table-header-text-color: var(--text-secondary);
 }
 
+.market-page .el-table .cell-num,
+.page .el-table .cell-num {
+  font-variant-numeric: tabular-nums;
+  font-family: var(--font-mono);
+}
+
 /* 侧边栏菜单 */
 .side-menu.el-menu {
   --el-menu-bg-color: transparent;
@@ -166,12 +226,99 @@ body {
   --el-menu-hover-bg-color: var(--bg-subtle);
   --el-menu-active-color: var(--primary);
   border-right: none;
+  padding: 4px 8px;
+}
+
+.side-menu .el-menu-item {
+  border-radius: var(--radius-sm);
+  margin-bottom: 2px;
+  height: 44px;
+  line-height: 44px;
 }
 
 .side-menu .el-menu-item.is-active {
-  background: #ecf5ff;
+  background: #ecf3ff;
   color: var(--primary);
   font-weight: 600;
+  position: relative;
+}
+
+.side-menu .el-menu-item.is-active::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 8px;
+  bottom: 8px;
+  width: 3px;
+  border-radius: 0 2px 2px 0;
+  background: var(--primary);
+}
+
+.side-menu .menu-icon {
+  margin-right: 8px;
+  font-size: 1.05rem;
+  vertical-align: middle;
+}
+
+/* 顶栏行情状态 */
+.market-status {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 12px;
+  border-radius: var(--radius-sm);
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-light);
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+  max-width: 360px;
+}
+
+.market-status__dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  background: var(--muted);
+}
+
+.market-status--ok .market-status__dot {
+  background: var(--down);
+  box-shadow: 0 0 0 3px rgba(82, 196, 26, 0.2);
+}
+
+.market-status--error .market-status__dot {
+  background: var(--up);
+  box-shadow: 0 0 0 3px rgba(245, 34, 45, 0.2);
+}
+
+.market-status--running .market-status__dot {
+  background: var(--primary);
+  animation: pulse-dot 1.2s ease-in-out infinite;
+}
+
+@keyframes pulse-dot {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.45;
+  }
+}
+
+.market-status__text {
+  line-height: 1.35;
+  min-width: 0;
+}
+
+.market-status__meta {
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+
+:deep(.row-selected) {
+  background-color: #ecf3ff !important;
 }
 
 .footer {

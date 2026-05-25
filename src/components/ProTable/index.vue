@@ -5,6 +5,7 @@
  * @property {string} prop - 行数据字段名
  * @property {'enum' | string} [type] - 列类型，enum 时使用 enum 映射
  * @property {Record<string | number, string>} [enum] - type 为 enum 时的值映射
+ * @property {'left' | 'center' | 'right'} [align] - 列对齐
  */
 
 defineOptions({
@@ -47,6 +48,8 @@ function formatCell(value, column) {
       :key="col.prop"
       :prop="col.prop"
       :label="col.name"
+      :align="col.align || 'left'"
+      :header-align="col.align || 'left'"
     >
       <template #default="{ row }">
         <slot :name="col.prop" :row="row" :value="row[col.prop]">

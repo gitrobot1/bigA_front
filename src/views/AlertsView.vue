@@ -3,6 +3,8 @@ import { onMounted, ref } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import ProTable from '@/components/ProTable/index.vue'
 import ProDialog from '@/components/ProDialog/index.vue'
+import PageHeader from '@/components/PageHeader.vue'
+import PageSection from '@/components/PageSection.vue'
 import { getAlerts, createAlert, deleteAlert, getAlertEvents } from '@/api/alerts'
 import { searchSymbols } from '@/api/market'
 import {
@@ -12,6 +14,7 @@ import {
   ALERT_CONDITION_MAP,
 } from '@/constants/enums'
 import { formatDateTime, formatPct, formatPrice, pctClass } from '@/utils/format'
+import { getApiErrorMessage } from '@/utils/apiError'
 
 const loading = ref(false)
 const alerts = ref([])
@@ -67,8 +70,8 @@ const eventColumns = [
   { name: '代码', prop: 'symbol' },
   { name: '类型', prop: 'asset_type' },
   { name: '说明', prop: 'message' },
-  { name: '价格', prop: 'price' },
-  { name: '涨跌幅', prop: 'change_pct' },
+  { name: '价格', prop: 'price', align: 'right' },
+  { name: '涨跌幅', prop: 'change_pct', align: 'right' },
   { name: '时间', prop: 'created_at' },
 ]
 
@@ -110,6 +113,9 @@ async function remoteSearch(query) {
       asset_type: form.value.asset_type,
       limit: 20,
     })
+  } catch (e) {
+    searchOptions.value = []
+    ElMessage.error(getApiErrorMessage(e))
   } finally {
     searchLoading.value = false
   }
@@ -140,11 +146,13 @@ onMounted(loadData)
 
 <template>
   <div v-loading="loading" class="page">
-    <el-card shadow="never" class="block">
-      <div class="toolbar">
-        <h3 class="section-title">涨跌提醒</h3>
+    <PageHeader description="为自选标的设置涨跌幅或价格阈值，触发后可在下方查看记录">
+      <template #actions>
         <el-button type="primary" @click="openCreate">新建提醒</el-button>
-      </div>
+      </template>
+    </PageHeader>
+
+    <PageSection title="涨跌提醒">
       <ProTable :columns="alertColumns" :data="alerts" stripe border empty-text="暂无提醒">
         <template #asset_type="{ value }">{{ ASSET_TYPE_MAP[value] || value }}</template>
         <template #name="{ value }">{{ value || '-' }}</template>
@@ -156,20 +164,23 @@ onMounted(loadData)
           <el-button link type="danger" @click="onDelete(row)">删除</el-button>
         </template>
       </ProTable>
-    </el-card>
+    </PageSection>
 
-    <el-card shadow="never" class="block">
-      <h3 class="section-title">触发记录</h3>
+    <PageSection title="触发记录">
       <ProTable :columns="eventColumns" :data="events" stripe border empty-text="暂无触发记录">
         <template #asset_type="{ value }">{{ ASSET_TYPE_MAP[value] || value }}</template>
-        <template #price="{ value }">{{ value != null ? formatPrice(value) : '-' }}</template>
+        <template #price="{ value }">
+          <span class="cell-num">{{ value != null ? formatPrice(value) : '-' }}</span>
+        </template>
         <template #change_pct="{ value }">
-          <span v-if="value != null" :class="pctClass(value)">{{ formatPct(value) }}</span>
+          <span v-if="value != null" class="cell-num" :class="pctClass(value)">
+            {{ formatPct(value) }}
+          </span>
           <span v-else>-</span>
         </template>
         <template #created_at="{ value }">{{ formatDateTime(value) }}</template>
       </ProTable>
-    </el-card>
+    </PageSection>
 
     <ProDialog
       v-model="dialogVisible"
@@ -203,25 +214,3 @@ onMounted(loadData)
   </div>
 </template>
 
-<style scoped>
-.page {
-  padding: 4px 0 24px;
-}
-
-.block {
-  margin-bottom: 20px;
-}
-
-.toolbar {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 12px;
-}
-
-.section-title {
-  font-size: 0.95rem;
-  margin: 0;
-  color: var(--text);
-}
-</style>

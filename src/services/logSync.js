@@ -1,10 +1,10 @@
-import { getMarketStatus } from '@/api/market'
+import { fetchMarketStatus } from '@/composables/useMarketStatus'
 import { getHealth } from '@/api/system'
 import { addSystemLog } from '@/utils/systemLog'
 
 /** 同步后端行情服务最近错误（按刷新时间去重） */
 export async function syncMarketStatusLog() {
-  const status = await getMarketStatus()
+  const status = await fetchMarketStatus()
   const cache = status?.cache || {}
   const err = cache.last_error
   const refreshAt = cache.last_refresh
@@ -27,6 +27,7 @@ export async function syncMarketStatusLog() {
 export async function syncHealthLog() {
   try {
     const health = await getHealth()
+    // 兼容扩展字段 database_ok、last_refresh 等；仍以 status === 'ok' 为主
     const ok = health.status === 'ok' && health.redis !== false
     addSystemLog({
       id: `health:${health.status}:${health.redis}`,

@@ -1,9 +1,19 @@
 <script setup>
-import { computed, onMounted } from 'vue'
+import { computed, onMounted, onUnmounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessageBox } from 'element-plus'
+import {
+  TrendCharts,
+  Search,
+  Compass,
+  Coin,
+  Star,
+  Bell,
+  Monitor,
+} from '@element-plus/icons-vue'
 import { clearAuth, getUser } from '@/utils/auth'
 import { syncMarketStatusLog } from '@/services/logSync'
+import { useMarketStatus, teardownMarketStatusPoll } from '@/composables/useMarketStatus'
 
 const route = useRoute()
 const router = useRouter()
@@ -11,14 +21,48 @@ const user = computed(() => getUser())
 
 const activeMenu = computed(() => route.path)
 
+const {
+  lastRefreshText,
+  statusLevel,
+  statusLabel,
+  quoteCount,
+  lastError,
+  fetchMarketStatus,
+} = useMarketStatus({ poll: true })
+
+const statusClass = computed(() => ({
+  'market-status--ok': statusLevel.value === 'ok',
+  'market-status--error': statusLevel.value === 'error',
+  'market-status--running': statusLevel.value === 'running',
+}))
+
+const menuItems = [
+  { index: '/market', label: '行情概览', icon: TrendCharts },
+  { index: '/explore', label: '标的查询', icon: Search },
+  { index: '/global', label: '全球股指', icon: Compass },
+  { index: '/bond', label: '债券收益率', icon: Coin },
+  { index: '/watchlist', label: '自选管理', icon: Star },
+  { index: '/alerts', label: '涨跌提醒', icon: Bell },
+  { index: '/monitor', label: '系统监控', icon: Monitor },
+]
+
 async function handleLogout() {
   await ElMessageBox.confirm('确定退出登录？', '提示', { type: 'warning' })
   clearAuth()
   router.push('/login')
 }
 
-onMounted(() => {
-  syncMarketStatusLog().catch(() => {})
+onMounted(async () => {
+  try {
+    await syncMarketStatusLog()
+    await fetchMarketStatus()
+  } catch {
+    /* 后端未启动时忽略 */
+  }
+})
+
+onUnmounted(() => {
+  teardownMarketStatusPoll()
 })
 </script>
 
@@ -30,30 +74,30 @@ onMounted(() => {
         <span>BigA 行情</span>
       </div>
       <el-menu :default-active="activeMenu" router class="side-menu">
-        <el-menu-item index="/market">
-          <span>行情概览</span>
-        </el-menu-item>
-        <el-menu-item index="/global">
-          <span>全球股指</span>
-        </el-menu-item>
-        <el-menu-item index="/bond">
-          <span>债券收益率</span>
-        </el-menu-item>
-        <el-menu-item index="/watchlist">
-          <span>自选管理</span>
-        </el-menu-item>
-        <el-menu-item index="/alerts">
-          <span>涨跌提醒</span>
-        </el-menu-item>
-        <el-menu-item index="/monitor">
-          <span>系统监控</span>
+        <el-menu-item v-for="item in menuItems" :key="item.index" :index="item.index">
+          <el-icon class="menu-icon">
+            <component :is="item.icon" />
+          </el-icon>
+          <span>{{ item.label }}</span>
         </el-menu-item>
       </el-menu>
     </el-aside>
 
     <el-container>
       <el-header class="topbar">
-        <h2 class="page-title">{{ route.meta.title || 'BigA' }}</h2>
+        <div
+          class="market-status"
+          :class="statusClass"
+          :title="lastError || statusLabel"
+        >
+          <span class="market-status__dot" />
+          <div class="market-status__text">
+            <div>{{ statusLabel }}</div>
+            <div class="market-status__meta">
+              上次刷新 {{ lastRefreshText }} · 缓存 {{ quoteCount }} 条
+            </div>
+          </div>
+        </div>
         <div class="topbar-right">
           <span class="user-name">{{ user?.full_name || user?.username }}</span>
           <el-button link type="primary" @click="handleLogout">退出</el-button>
@@ -93,8 +137,8 @@ onMounted(() => {
   display: grid;
   place-items: center;
   font-weight: 700;
-  background: linear-gradient(135deg, #409eff, #337ecc);
-  border-radius: 8px;
+  background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+  border-radius: var(--radius-sm);
   color: #fff;
 }
 
@@ -102,22 +146,19 @@ onMounted(() => {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 16px;
   border-bottom: 1px solid var(--border);
   background: var(--surface);
   box-shadow: var(--shadow);
-}
-
-.page-title {
-  font-size: 1.1rem;
-  font-weight: 600;
-  margin: 0;
-  color: var(--text);
+  height: 60px;
+  padding: 0 var(--space-page);
 }
 
 .topbar-right {
   display: flex;
   align-items: center;
   gap: 12px;
+  flex-shrink: 0;
 }
 
 .user-name {
@@ -128,6 +169,6 @@ onMounted(() => {
 .main-content {
   background: var(--bg);
   min-height: calc(100vh - 60px);
-  padding: 20px;
+  padding: var(--space-page);
 }
 </style>

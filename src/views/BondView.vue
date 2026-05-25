@@ -2,6 +2,8 @@
 import { computed, onMounted, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import ProTable from '@/components/ProTable/index.vue'
+import PageHeader from '@/components/PageHeader.vue'
+import PageSection from '@/components/PageSection.vue'
 import SymbolChartPanel from '@/components/SymbolChartPanel.vue'
 import { getBondYields } from '@/api/bond'
 import { BOND_MARKETS, BOND_MARKET_MAP } from '@/constants/enums'
@@ -23,9 +25,9 @@ const columns = [
   { name: '名称', prop: 'name' },
   { name: '市场', prop: 'market' },
   { name: '期限', prop: 'term' },
-  { name: '收益率(%)', prop: 'yield' },
-  { name: '涨跌(bp)', prop: 'change' },
-  { name: '涨跌幅', prop: 'change_pct' },
+  { name: '收益率(%)', prop: 'yield', align: 'right' },
+  { name: '涨跌(bp)', prop: 'change', align: 'right' },
+  { name: '涨跌幅', prop: 'change_pct', align: 'right' },
   { name: '更新日期', prop: 'updated_at' },
   { name: '操作', prop: 'actions' },
 ]
@@ -72,16 +74,18 @@ onMounted(() => loadData())
 
 <template>
   <div v-loading="loading" class="page">
-    <div class="toolbar">
-      <el-radio-group v-model="marketFilter" size="small">
+    <PageHeader description="主要市场国债收益率曲线，支持按市场筛选">
+      <template #actions>
+        <el-button type="primary" :loading="refreshing" @click="handleRefresh">刷新数据</el-button>
+      </template>
+      <el-radio-group v-model="marketFilter" size="default">
         <el-radio-button v-for="m in BOND_MARKETS" :key="m.value" :value="m.value">
           {{ m.label }}
         </el-radio-button>
       </el-radio-group>
-      <el-button type="primary" :loading="refreshing" @click="handleRefresh">刷新数据</el-button>
-    </div>
+    </PageHeader>
 
-    <el-card shadow="never">
+    <PageSection title="收益率列表" description="点击行查看走势">
       <ProTable
         :columns="columns"
         :data="filteredList"
@@ -96,14 +100,18 @@ onMounted(() => loadData())
           {{ BOND_MARKET_MAP[value] || value }}
         </template>
         <template #yield="{ value }">
-          {{ formatYield(value) }}
+          <span class="cell-num">{{ formatYield(value) }}</span>
         </template>
         <template #change="{ value }">
-          <span v-if="value != null" :class="pctClass(value)">{{ Number(value).toFixed(4) }}</span>
+          <span v-if="value != null" class="cell-num" :class="pctClass(value)">
+            {{ Number(value).toFixed(4) }}
+          </span>
           <span v-else>-</span>
         </template>
         <template #change_pct="{ value }">
-          <span v-if="value != null" :class="pctClass(value)">{{ formatPct(value) }}</span>
+          <span v-if="value != null" class="cell-num" :class="pctClass(value)">
+            {{ formatPct(value) }}
+          </span>
           <span v-else>-</span>
         </template>
         <template #updated_at="{ value }">
@@ -113,7 +121,7 @@ onMounted(() => loadData())
           <el-button link type="primary" @click.stop="selectRow(row)">走势</el-button>
         </template>
       </ProTable>
-    </el-card>
+    </PageSection>
 
     <SymbolChartPanel
       v-if="selected"
@@ -126,23 +134,6 @@ onMounted(() => loadData())
 </template>
 
 <style scoped>
-.page {
-  padding: 4px 0 24px;
-}
-
-.toolbar {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  align-items: center;
-  gap: 12px;
-  margin-bottom: 16px;
-}
-
-:deep(.row-selected) {
-  background-color: #ecf5ff !important;
-}
-
 :deep(.el-table__row) {
   cursor: pointer;
 }

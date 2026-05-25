@@ -26,6 +26,12 @@ const router = createRouter({
           meta: { title: '行情概览' },
         },
         {
+          path: 'explore',
+          name: 'explore',
+          component: () => import('@/views/ExploreView.vue'),
+          meta: { title: '标的查询' },
+        },
+        {
           path: 'global',
           name: 'global',
           component: () => import('@/views/GlobalView.vue'),

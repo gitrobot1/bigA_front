@@ -1,7 +1,9 @@
 <script setup>
-import { computed, onMounted, ref } from 'vue'
+import { onMounted, ref, watch } from 'vue'
 import { ElMessage } from 'element-plus'
 import ProTable from '@/components/ProTable/index.vue'
+import PageHeader from '@/components/PageHeader.vue'
+import PageSection from '@/components/PageSection.vue'
 import SymbolChartPanel from '@/components/SymbolChartPanel.vue'
 import { getGlobalIndices } from '@/api/global'
 import { GLOBAL_REGIONS, GLOBAL_REGION_MAP } from '@/constants/enums'
@@ -13,25 +15,27 @@ const regionFilter = ref('')
 const indices = ref([])
 const selected = ref(null)
 
-const filteredList = computed(() => {
-  if (!regionFilter.value) return indices.value
-  return indices.value.filter((i) => i.region === regionFilter.value)
-})
-
 const columns = [
   { name: '代码', prop: 'symbol' },
   { name: '名称', prop: 'name' },
   { name: '区域', prop: 'region' },
-  { name: '最新价', prop: 'price' },
-  { name: '涨跌幅', prop: 'change_pct' },
-  { name: '涨跌额', prop: 'change_amount' },
+  { name: '最新价', prop: 'price', align: 'right' },
+  { name: '涨跌幅', prop: 'change_pct', align: 'right' },
+  { name: '涨跌额', prop: 'change_amount', align: 'right' },
   { name: '操作', prop: 'actions' },
 ]
+
+function buildParams(refresh = false) {
+  const params = {}
+  if (refresh) params.refresh = true
+  if (regionFilter.value) params.region = regionFilter.value
+  return Object.keys(params).length ? params : undefined
+}
 
 async function loadData(refresh = false) {
   loading.value = true
   try {
-    indices.value = await getGlobalIndices(refresh ? { refresh: true } : undefined)
+    indices.value = (await getGlobalIndices(buildParams(refresh))) || []
   } finally {
     loading.value = false
   }
@@ -59,24 +63,30 @@ function rowClassName({ row }) {
   return ''
 }
 
+watch(regionFilter, () => {
+  loadData()
+})
+
 onMounted(() => loadData())
 </script>
 
 <template>
   <div v-loading="loading" class="page">
-    <div class="toolbar">
-      <el-radio-group v-model="regionFilter" size="small">
+    <PageHeader description="全球主要股指行情，支持按区域筛选">
+      <template #actions>
+        <el-button type="primary" :loading="refreshing" @click="handleRefresh">刷新数据</el-button>
+      </template>
+      <el-radio-group v-model="regionFilter" size="default">
         <el-radio-button v-for="r in GLOBAL_REGIONS" :key="r.value" :value="r.value">
           {{ r.label }}
         </el-radio-button>
       </el-radio-group>
-      <el-button type="primary" :loading="refreshing" @click="handleRefresh">刷新数据</el-button>
-    </div>
+    </PageHeader>
 
-    <el-card shadow="never">
+    <PageSection title="指数列表" description="点击行查看走势">
       <ProTable
         :columns="columns"
-        :data="filteredList"
+        :data="indices"
         stripe
         border
         highlight-current-row
@@ -88,20 +98,22 @@ onMounted(() => loadData())
           {{ GLOBAL_REGION_MAP[value] || value }}
         </template>
         <template #price="{ value }">
-          {{ formatPrice(value) }}
+          <span class="cell-num">{{ formatPrice(value) }}</span>
         </template>
         <template #change_pct="{ value }">
-          <span :class="pctClass(value)">{{ formatPct(value) }}</span>
+          <span class="cell-num" :class="pctClass(value)">{{ formatPct(value) }}</span>
         </template>
         <template #change_amount="{ value }">
-          <span v-if="value != null" :class="pctClass(value)">{{ formatPrice(value) }}</span>
+          <span v-if="value != null" class="cell-num" :class="pctClass(value)">
+            {{ formatPrice(value) }}
+          </span>
           <span v-else>-</span>
         </template>
         <template #actions="{ row }">
           <el-button link type="primary" @click.stop="selectRow(row)">走势</el-button>
         </template>
       </ProTable>
-    </el-card>
+    </PageSection>
 
     <SymbolChartPanel
       v-if="selected"
@@ -114,23 +126,6 @@ onMounted(() => loadData())
 </template>
 
 <style scoped>
-.page {
-  padding: 4px 0 24px;
-}
-
-.toolbar {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  align-items: center;
-  gap: 12px;
-  margin-bottom: 16px;
-}
-
-:deep(.row-selected) {
-  background-color: #ecf5ff !important;
-}
-
 :deep(.el-table__row) {
   cursor: pointer;
 }

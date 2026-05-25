@@ -2,11 +2,13 @@
 import { computed, onMounted, ref } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import ProTable from '@/components/ProTable/index.vue'
-import { getMarketStatus } from '@/api/market'
+import PageHeader from '@/components/PageHeader.vue'
+import PageSection from '@/components/PageSection.vue'
 import { getHealth } from '@/api/system'
 import { syncAllServerLogs } from '@/services/logSync'
 import { clearSystemLogs, getSystemLogs } from '@/utils/systemLog'
 import { formatDateTime } from '@/utils/format'
+import { fetchMarketStatus } from '@/composables/useMarketStatus'
 
 const loading = ref(false)
 const logs = ref([])
@@ -64,7 +66,12 @@ const statusItems = computed(() => {
     },
     {
       label: '服务健康',
-      value: healthStatus.value?.status === 'ok' ? '正常' : '异常',
+      value:
+        healthStatus.value?.status === 'ok'
+          ? healthStatus.value?.database_ok === false
+            ? '降级'
+            : '正常'
+          : '异常',
       type: healthStatus.value?.status === 'ok' ? 'success' : 'danger',
     },
     { label: 'A 股缓存', value: cache.quote_count ?? 0 },
@@ -101,7 +108,7 @@ async function loadPage() {
   loading.value = true
   try {
     await syncAllServerLogs()
-    const [status, health] = await Promise.all([getMarketStatus(), getHealth()])
+    const [status, health] = await Promise.all([fetchMarketStatus(), getHealth()])
     marketStatus.value = status
     healthStatus.value = health
     reloadLocal()
@@ -122,8 +129,9 @@ onMounted(loadPage)
 
 <template>
   <div v-loading="loading" class="page monitor-page">
-    <el-card shadow="never" class="status-card">
-      <h3 class="section-title">服务连接与缓存</h3>
+    <PageHeader description="查看行情服务连接、缓存规模与本地事件日志" />
+
+    <PageSection title="服务连接与缓存">
       <el-row :gutter="12">
         <el-col
           v-for="item in statusItems"
@@ -139,7 +147,7 @@ onMounted(loadPage)
           </div>
         </el-col>
       </el-row>
-    </el-card>
+    </PageSection>
 
     <el-alert
       v-if="hasServerError"
@@ -151,33 +159,31 @@ onMounted(loadPage)
       :description="marketStatus.cache.last_error"
     />
 
-    <el-card shadow="never" class="toolbar-card">
-      <h3 class="section-title">事件日志</h3>
-      <div class="toolbar">
-        <div class="filters">
-          <el-select v-model="levelFilter" placeholder="全部级别" clearable style="width: 120px">
-            <el-option label="信息" value="info" />
-            <el-option label="警告" value="warn" />
-            <el-option label="错误" value="error" />
-          </el-select>
-          <el-input
-            v-model="keyword"
-            placeholder="搜索消息 / 来源 / 详情"
-            clearable
-            style="width: 240px"
-          />
+    <PageSection
+      title="事件日志"
+      description="记录行情服务错误、健康检查、API 请求失败与手动刷新结果；数据保存在浏览器本地"
+    >
+      <template #header-extra>
+        <div class="log-toolbar">
+          <div class="filters">
+            <el-select v-model="levelFilter" placeholder="全部级别" clearable style="width: 120px">
+              <el-option label="信息" value="info" />
+              <el-option label="警告" value="warn" />
+              <el-option label="错误" value="error" />
+            </el-select>
+            <el-input
+              v-model="keyword"
+              placeholder="搜索消息 / 来源 / 详情"
+              clearable
+              style="width: 240px"
+            />
+          </div>
+          <div class="actions">
+            <el-button @click="loadPage">刷新监控</el-button>
+            <el-button type="danger" plain @click="handleClear">清空日志</el-button>
+          </div>
         </div>
-        <div class="actions">
-          <el-button @click="loadPage">刷新监控</el-button>
-          <el-button type="danger" plain @click="handleClear">清空日志</el-button>
-        </div>
-      </div>
-      <p class="hint">
-        记录行情服务错误、健康检查、API 请求失败与手动刷新结果；数据保存在浏览器本地。
-      </p>
-    </el-card>
-
-    <el-card shadow="never">
+      </template>
       <ProTable
         :columns="columns"
         :data="filteredLogs"
@@ -203,26 +209,11 @@ onMounted(loadPage)
           <span class="log-detail">{{ value || '-' }}</span>
         </template>
       </ProTable>
-    </el-card>
+    </PageSection>
   </div>
 </template>
 
 <style scoped>
-.page {
-  padding: 4px 0 24px;
-}
-
-.section-title {
-  font-size: 0.95rem;
-  font-weight: 600;
-  margin: 0 0 12px;
-  color: var(--text);
-}
-
-.status-card {
-  margin-bottom: 16px;
-}
-
 .stat-item {
   padding: 12px 14px;
   background: var(--bg-subtle);
@@ -258,19 +249,14 @@ onMounted(loadPage)
 }
 
 .status-alert {
-  margin-bottom: 16px;
+  margin-bottom: var(--space-section);
 }
 
-.toolbar-card {
-  margin-bottom: 16px;
-}
-
-.toolbar {
+.log-toolbar {
   display: flex;
   flex-wrap: wrap;
-  justify-content: space-between;
+  justify-content: flex-end;
   gap: 12px;
-  margin-bottom: 8px;
 }
 
 .filters,
@@ -279,12 +265,6 @@ onMounted(loadPage)
   flex-wrap: wrap;
   gap: 8px;
   align-items: center;
-}
-
-.hint {
-  margin: 0;
-  font-size: 0.8rem;
-  color: var(--muted);
 }
 
 .log-message {
